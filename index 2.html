@@ -1,0 +1,80 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><title>دفتر الحديد</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef1f4;--card:#fff;--ink:#17202b;--line:#cfd6de;--acc:#1f57c3;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#12171e;--card:#1b222c;--ink:#e8edf3;--line:#323d4a;--acc:#7ea8ff;--on:#0e1726}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,Tahoma,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:560px;margin:auto;padding:14px}h1{margin:0}h2{font-size:1.1rem;margin:0 0 8px}
+section{background:var(--card);border-radius:10px;padding:14px;margin-top:14px;border-top:5px solid var(--acc)}
+input,select,button{font:inherit;width:100%;min-width:0;padding:9px;margin-top:6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{background:var(--acc);color:var(--on);border:0;font-weight:600}
+.row{display:flex;gap:6px}ul{list-style:none;padding:0;margin:8px 0 0}
+li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:6px 0;font-size:.9rem}
+li button{width:auto;margin:0;padding:2px 10px}small,summary{font-size:.85rem}
+</style></head><body><main>
+<h1>دفتر الحديد</h1><small id="status"></small>
+<input type="date" id="date">
+<section><h2>وزن الجسم</h2><div class="row"><input id="bw" inputmode="decimal" placeholder="كجم"><button id="saveBw">حفظ</button></div></section>
+<section><h2>خطوات اليوم</h2><div class="row"><input id="steps" inputmode="numeric" placeholder="عدد الخطوات"><button id="saveSteps">حفظ</button></div></section>
+<section><h2>التمرين</h2><div class="row"><select id="day"></select><select id="ex"></select></div>
+<small id="info"></small>
+<div class="row"><input id="kg" inputmode="decimal" placeholder="الوزن كجم"><input id="reps" placeholder="العدات: 10 9 8"></div>
+<button id="addSet">سجّل التمرين</button><ul id="sets"></ul>
+<details><summary>تعديل الجدول</summary>
+<input id="pn" placeholder="اسم التمرين"><div class="row"><input id="pk" inputmode="decimal" placeholder="الوزن"><input id="pr" placeholder="المجموعات × العدات"></div>
+<div class="row"><button id="edit">حفظ التعديل</button><button id="add">إضافة كتمرين جديد</button><button id="del">حذف التمرين</button></div></details></section>
+<section><h2>السعرات والماكروز</h2><ul id="tot"></ul>
+<details><summary>تعديل هدفي</summary><div class="row"><input id="g0" inputmode="decimal" aria-label="سعرات"><input id="g1" inputmode="decimal" aria-label="بروتين"><input id="g2" inputmode="decimal" aria-label="كارب"><input id="g3" inputmode="decimal" aria-label="دهون"></div><small>سعرات، بروتين، كارب، دهون</small><button id="saveGoal">حفظ الهدف</button></details>
+<select id="old"></select><input id="mn" placeholder="اسم الوجبة">
+<div class="row"><input id="m0" inputmode="decimal" placeholder="سعرات"><input id="m1" inputmode="decimal" placeholder="بروتين"><input id="m2" inputmode="decimal" placeholder="كارب"><input id="m3" inputmode="decimal" placeholder="دهون"></div>
+<button id="addMeal">أضف الوجبة</button><ul id="meals"></ul></section>
+<section><h2>آخر 7 أيام</h2><ul id="week"></ul></section>
+<section><h2>نسخة احتياطية</h2><button id="exp">نزّل نسخة</button><small>استرجاع نسخة:</small><input type="file" id="imp" accept=".json"></section>
+</main><script>
+var $=function(i){return document.getElementById(i)},L=["سعرات","بروتين","كارب","دهون"];
+function P(s){return s.split(";").map(function(x){var a=x.split(",");return{n:a[0],kg:a[1],r:a[2]}})}
+var base={goal:[1700,140,170,53],days:{},meals:{},plan:{
+Push:P("Flat Chest Press,22.5,3×10;Incline Chest Press,20,3×8;Chest Fly,32,3×8;Lateral Raise,2.5,3×10;Triceps Pushdown,13,2×8;Overhead Triceps Extension,11,3×8"),
+Pull:P("T-Bar Row,20,3×8;Lat Pulldown,45,3×10;Seated Horizontal Lat Pull,39,3×9;Lower Back Extension,10,3×15;Rear Delt Fly,18,3×10;Hammer Curl,7.5,3×8;Preacher Curl,7.5,3×10;Incline Dumbbell Curl,7.5,3×8"),
+Legs:P("Squat,40,3×8–12;Leg Extension,63,3×10;Leg Curl,36,3×10;Hip Adductor,41,2×8;Hip Abductor,41,2×8;Calf Raises,,3×12–15;Abdominal Crunch,,3×12–15"),
+Upper:P("Pec Fly,32,2×10;Chest Supported Row,30,2×8;Incline Chest Press,20,2×8;Lat Pulldown,52,2×8;Lateral Raise,4.5,2×7;Rear Delt Fly,23,2×10;Biceps Curl,10,2×10;Overhead Triceps Extension,13.6,2×10"),
+Lower:P("Squat,50,2×8;Romanian Deadlift,17.5,2×8;Leg Extension,63,2×10;Seated Leg Curl,36,2×10;Hip Adductor,41,2×12;Hip Abductor,41,2×12;Calf Raises,0,2×10;Abdominal Crunch,0,2×12")}};
+var S=base,ok=true;
+try{var r=localStorage.getItem("gym2");if(r)S=JSON.parse(r)}catch(e){ok=false;$("status").textContent="ما قدرت أقرأ سجلك، لا تسجل شي"}
+function num(s){return parseFloat(String(s).replace(/[٠-٩]/g,function(d){return"٠١٢٣٤٥٦٧٨٩".indexOf(d)}).replace("٫","."))}
+function iso(d){return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
+function day(d){return S.days[d]||(S.days[d]={bw:"",sets:[],meals:[]})}
+function save(){if(ok)try{localStorage.setItem("gym2",JSON.stringify(S));$("status").textContent="محفوظ على جوالك"}catch(e){$("status").textContent="ما انحفظ"}render()}
+function li(t,del){var l=document.createElement("li"),s=document.createElement("span");s.textContent=t;l.appendChild(s);if(del){var b=document.createElement("button");b.textContent="حذف";b.onclick=del;l.appendChild(b)}return l}
+function fill(id,items){var u=$(id);u.textContent="";items.forEach(function(x){u.appendChild(x)})}
+function opts(el,a){el.textContent="";a.forEach(function(x){el.add(new Option(x[1],x[0]))})}
+function cur(){return S.plan[$("day").value][$("ex").value]}
+function pick(){var e=cur(),d=$("date").value,last="";$("pn").value=e?e.n:"";$("pk").value=e?e.kg:"";$("pr").value=e?e.r:"";
+Object.keys(S.days).sort().forEach(function(k){if(k<d)S.days[k].sets.forEach(function(s){if(e&&s.ex===e.n)last=s})});
+$("kg").value=last?last.kg:(e?e.kg:"");$("info").textContent=e?"الهدف: "+e.r+(last?" | آخر مرة: "+last.kg+" كجم × "+last.reps.join("، "):""):""}
+function exs(i){opts($("ex"),S.plan[$("day").value].map(function(e,j){return[j,e.n]}));if(i)$("ex").value=i;pick()}
+function total(m){return[0,1,2,3].map(function(i){return Math.round(m.reduce(function(a,x){return a+x.v[i]},0))})}
+function render(){var d=$("date").value,x=S.days[d]||{bw:"",sets:[],meals:[]};$("bw").value=x.bw;$("steps").value=x.steps||"";
+fill("sets",x.sets.map(function(s,i){return li(s.ex+": "+s.kg+" كجم × "+s.reps.join("، "),function(){x.sets.splice(i,1);save()})}));
+var t=total(x.meals);fill("tot",L.map(function(n,i){var left=S.goal[i]-t[i];return li(n+": "+t[i]+" من "+S.goal[i]+(left<0?" (زيادة "+-left+")":" (باقي "+left+")"))}));
+fill("meals",x.meals.map(function(m,i){return li(m.n+": "+m.v[0]+" سعرة",function(){x.meals.splice(i,1);save()})}));
+opts($("old"),[["","وجبة محفوظة…"]].concat(Object.keys(S.meals).map(function(k){return[k,k]})));
+S.goal.forEach(function(g,i){$("g"+i).value=g});
+var w=[],a=new Date(d+"T12:00:00");for(var i=0;i<7;i++){var k=iso(a),y=S.days[k];if(y&&(y.bw||y.steps||y.sets.length||y.meals.length))w.push(li(k+": "+(y.bw?y.bw+" كجم، ":"")+y.sets.length+" تمارين، "+total(y.meals)[0]+" سعرة"+(y.steps?"، "+y.steps+" خطوة":"")));a.setDate(a.getDate()-1)}fill("week",w)}
+$("date").value=iso(new Date());opts($("day"),Object.keys(S.plan).map(function(k){return[k,k]}));exs();render();
+$("date").onchange=function(){if(!this.value)this.value=iso(new Date());pick();render()};
+$("day").onchange=function(){exs()};$("ex").onchange=pick;
+$("saveBw").onclick=function(){var v=num($("bw").value);day($("date").value).bw=v>0?v:"";save()};
+$("saveSteps").onclick=function(){var v=Math.round(num($("steps").value.replace(/[,٬]/g,"")));day($("date").value).steps=v>0?v:"";save()};
+$("addSet").onclick=function(){var e=cur(),kg=num($("kg").value),r=$("reps").value.split(/[\s,،\-]+/).map(num).filter(function(n){return n>0});if(!e||!(kg>=0)||!r.length)return alert("اكتب الوزن والعدات");day($("date").value).sets.push({ex:e.n,kg:kg,reps:r});$("reps").value="";save();pick()};
+function form(){return{n:$("pn").value.trim(),kg:$("pk").value,r:$("pr").value}}
+$("edit").onclick=function(){if(!cur()||!form().n)return;var i=$("ex").value;S.plan[$("day").value][i]=form();save();exs(i)};
+$("add").onclick=function(){if(!form().n)return;var p=S.plan[$("day").value];p.push(form());save();exs(String(p.length-1))};
+$("del").onclick=function(){if(cur()&&confirm("تحذف التمرين من الجدول؟")){S.plan[$("day").value].splice($("ex").value,1);save();exs()}};
+$("saveGoal").onclick=function(){S.goal=[0,1,2,3].map(function(i){return num($("g"+i).value)||0});save()};
+$("old").onchange=function(){var v=S.meals[this.value];if(!v)return;$("mn").value=this.value;v.forEach(function(n,i){$("m"+i).value=n})};
+$("addMeal").onclick=function(){var n=$("mn").value.trim(),v=[0,1,2,3].map(function(i){return num($("m"+i).value)||0});if(!n)return alert("اكتب اسم الوجبة");S.meals[n]=v;day($("date").value).meals.push({n:n,v:v});["mn","m0","m1","m2","m3"].forEach(function(i){$(i).value=""});save()};
+$("exp").onclick=function(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));a.download="gym-backup.json";a.click()};
+$("imp").onchange=function(){var f=new FileReader();f.onload=function(){try{var n=JSON.parse(f.result);if(!n.plan||!n.days||!n.goal||!n.meals)throw 0;if(confirm("تستبدل سجلك الحالي؟")){S=n;ok=true;save();exs()}}catch(e){alert("الملف غير صالح")}};f.readAsText(this.files[0])};
+</script></body></html>
